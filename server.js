@@ -1,5 +1,6 @@
 import express from "express";
 import { randomUUID } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
@@ -8,8 +9,29 @@ import { put, list } from "@vercel/blob";
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || "";
 const anthropic = ANTHROPIC_API_KEY ? new Anthropic({ apiKey: ANTHROPIC_API_KEY }) : null;
-const SCENE_BLOB_NAME = "roblend-scene.json";
+const SCENE_BLOB_NAME = "roblend-scene.json"; // shared/default scene, used when no account token is given
 const HAS_BLOB = !!process.env.BLOB_READ_WRITE_TOKEN;
+
+// ============================================================
+// Per-account scene isolation — each roblend login gets its own token
+// (generated client-side at register time); that token picks out a
+// separate scene file so different accounts' MCP connections never
+// collide. AsyncLocalStorage threads the token from the request route
+// down into loadScene()/saveScene() without changing every call site.
+// ============================================================
+const sceneContext = new AsyncLocalStorage();
+function currentToken() {
+  return sceneContext.getStore() || null;
+}
+function sanitizeToken(token) {
+  if (typeof token !== "string") return null;
+  const clean = token.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+  return clean || null;
+}
+function sceneBlobName(token) {
+  const clean = sanitizeToken(token);
+  return clean ? `roblend-scene-${clean}.json` : SCENE_BLOB_NAME;
+}
 
 // ============================================================
 // Scene persistence — Vercel Blob storage, since Vercel's serverless
@@ -17,12 +39,14 @@ const HAS_BLOB = !!process.env.BLOB_READ_WRITE_TOKEN;
 // what makes the live viewer and Claude's tool calls agree on the
 // current model.
 // ============================================================
-let memoryScene = { parts: [], updatedAt: null }; // last-resort fallback if no Blob store is linked
+const memoryScenes = new Map(); // last-resort fallback if no Blob store is linked, keyed by token
 
 async function loadScene() {
-  if (!HAS_BLOB) return memoryScene;
+  const token = currentToken();
+  const blobName = sceneBlobName(token);
+  if (!HAS_BLOB) return memoryScenes.get(blobName) || { parts: [], updatedAt: null };
   try {
-    const { blobs } = await list({ prefix: SCENE_BLOB_NAME, limit: 1 });
+    const { blobs } = await list({ prefix: blobName, limit: 1 });
     if (!blobs.length) return { parts: [], updatedAt: null };
     const res = await fetch(blobs[0].url, { cache: "no-store" });
     const data = await res.json();
@@ -34,16 +58,18 @@ async function loadScene() {
 }
 
 async function saveScene(scene) {
+  const token = currentToken();
+  const blobName = sceneBlobName(token);
   scene.updatedAt = new Date().toISOString();
   if (HAS_BLOB) {
-    await put(SCENE_BLOB_NAME, JSON.stringify(scene), {
+    await put(blobName, JSON.stringify(scene), {
       access: "public",
       addRandomSuffix: false,
       allowOverwrite: true,
       contentType: "application/json",
     });
   } else {
-    memoryScene = scene;
+    memoryScenes.set(blobName, scene);
   }
   return scene;
 }
@@ -598,17 +624,22 @@ function handleLogin() {
   const users = getUsers();
   if (mode === 'register') {
     if (users[username]) { showError('Username sudah dipakai!'); return; }
-    users[username] = { password };
+    users[username] = { password, token: genToken() };
     saveUsers(users);
-    finishLogin(username);
+    finishLogin(username, users);
   } else {
     if (!users[username]) { showError('Akun tidak ditemukan! Daftar dulu.'); return; }
     if (users[username].password !== password) { showError('Password salah!'); return; }
-    finishLogin(username);
+    if (!users[username].token) { users[username].token = genToken(); saveUsers(users); } // migrate old accounts
+    finishLogin(username, users);
   }
 }
-function finishLogin(username) {
-  const user = { name: username, avatar: \`https://api.dicebear.com/7.x/pixel-art/svg?seed=\${encodeURIComponent(username)}\` };
+function genToken() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(12))).map((b) => b.toString(36)).join('').slice(0, 16);
+}
+function finishLogin(username, users) {
+  const token = (users[username] && users[username].token) || genToken();
+  const user = { name: username, token, avatar: \`https://api.dicebear.com/7.x/pixel-art/svg?seed=\${encodeURIComponent(username)}\` };
   localStorage.setItem('roblend_session', JSON.stringify(user));
   showApp(user);
 }
@@ -717,6 +748,7 @@ const EDITOR_HTML = `<!doctype html>
     </div>
     <button class="topbtn" id="saveCloudBtn">Simpan ke Cloud</button>
     <button class="topbtn" id="refreshBtn">Ambil dari Cloud</button>
+    <button class="topbtn" id="connectMcpBtn">Connect MCP</button>
     <div class="spacer"></div>
     <div class="sync-pill"><span class="dot" id="syncDot"></span><span id="syncLabel">tersinkron</span></div>
     <button class="topbtn primary" id="exportBtn">Export .rbxmx</button>
@@ -805,6 +837,23 @@ const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
 dirLight.position.set(5, 10, 7);
 scene.add(dirLight);
 scene.add(new THREE.GridHelper(20, 20, 0x444455, 0x2a2a33));
+
+// Per-account token: picks out which scene this editor talks to (/scene.json?token=...
+// and the MCP connector URL /mcp/<token>), so different roblend logins never collide.
+function readToken() {
+  try {
+    const session = JSON.parse(localStorage.getItem('roblend_session') || 'null');
+    if (session && session.token) return session.token;
+  } catch {}
+  let anon = localStorage.getItem('roblend_anon_token');
+  if (!anon) {
+    anon = Array.from(crypto.getRandomValues(new Uint8Array(12))).map((b) => b.toString(36)).join('').slice(0, 16);
+    localStorage.setItem('roblend_anon_token', anon);
+  }
+  return anon;
+}
+const SCENE_TOKEN = readToken();
+function sceneUrl() { return '/scene.json?token=' + encodeURIComponent(SCENE_TOKEN); }
 
 let objects = [];
 let selected = null;
@@ -1100,7 +1149,7 @@ async function saveToCloud(opts) {
   setSync('busy');
   try {
     const parts = objects.map(partFromMesh);
-    const res = await fetch('/scene.json', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parts }) });
+    const res = await fetch(sceneUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parts }) });
     const data = await res.json();
     lastRemoteUpdatedAt = data.updatedAt;
     dirty = false;
@@ -1116,7 +1165,7 @@ document.getElementById('saveCloudBtn').addEventListener('click', () => saveToCl
 async function loadFromCloud(opts) {
   opts = opts || {};
   try {
-    const res = await fetch('/scene.json', { cache: 'no-store' });
+    const res = await fetch(sceneUrl(), { cache: 'no-store' });
     const data = await res.json();
     if (data.updatedAt === lastRemoteUpdatedAt && !opts.force) return;
     lastRemoteUpdatedAt = data.updatedAt;
@@ -1129,6 +1178,11 @@ async function loadFromCloud(opts) {
   }
 }
 document.getElementById('refreshBtn').addEventListener('click', () => loadFromCloud({ force: true }));
+document.getElementById('connectMcpBtn').addEventListener('click', async () => {
+  const url = location.origin + '/mcp/' + SCENE_TOKEN;
+  try { await navigator.clipboard.writeText(url); toast('URL MCP disalin: ' + url + ' — pasang ini sebagai connector di Claude.'); }
+  catch { toast('URL MCP kamu: ' + url); }
+});
 
 loadFromCloud({ silent: true });
 setInterval(() => { if (!dirty) loadFromCloud({ silent: true }); }, 4000);
@@ -1154,13 +1208,15 @@ animate();
 const app = express();
 app.use(express.json());
 
-app.get("/scene.json", async (req, res) => {
-  const scene = await loadScene();
+app.get(["/scene.json", "/scene.json/:token"], async (req, res) => {
+  const token = req.params.token || req.query.token || null;
+  const scene = await sceneContext.run(token, () => loadScene());
   res.json(scene);
 });
-app.post("/scene.json", async (req, res) => {
+app.post(["/scene.json", "/scene.json/:token"], async (req, res) => {
+  const token = req.params.token || req.query.token || null;
   const parts = sanitizeParts((req.body && req.body.parts) || []) || [];
-  const scene = await saveScene({ parts });
+  const scene = await sceneContext.run(token, () => saveScene({ parts }));
   res.json(scene);
 });
 app.get("/viewer", (req, res) => res.type("html").send(VIEWER_HTML));
@@ -1169,12 +1225,15 @@ app.get("/lobby", (req, res) => res.type("html").send(LOBBY_HTML));
 app.get("/", (req, res) => res.type("html").send(LOBBY_HTML));
 app.get("/healthz", (req, res) => res.json({ ok: true, hasAnthropicKey: !!anthropic, hasBlobStore: HAS_BLOB }));
 
-app.post("/mcp", async (req, res) => {
+app.post(["/mcp", "/mcp/:token"], async (req, res) => {
+  const token = req.params.token || null;
   try {
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-    res.on("close", () => transport.close());
-    await mcp.connect(transport);
-    await transport.handleRequest(req, res, req.body);
+    await sceneContext.run(token, async () => {
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+      res.on("close", () => transport.close());
+      await mcp.connect(transport);
+      await transport.handleRequest(req, res, req.body);
+    });
   } catch (err) {
     console.error("MCP request failed:", err);
     if (!res.headersSent) res.status(500).json({ error: String((err && err.message) || err) });
