@@ -9,15 +9,11 @@ import { put, list } from "@vercel/blob";
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || "";
 const anthropic = ANTHROPIC_API_KEY ? new Anthropic({ apiKey: ANTHROPIC_API_KEY }) : null;
-const SCENE_BLOB_NAME = "roblend-scene.json"; // shared/default scene, used when no account token is given
+const SCENE_BLOB_NAME = "roblend-scene.json";
 const HAS_BLOB = !!process.env.BLOB_READ_WRITE_TOKEN;
 
 // ============================================================
-// Per-account scene isolation — each roblend login gets its own token
-// (generated client-side at register time); that token picks out a
-// separate scene file so different accounts' MCP connections never
-// collide. AsyncLocalStorage threads the token from the request route
-// down into loadScene()/saveScene() without changing every call site.
+// Per-account scene isolation
 // ============================================================
 const sceneContext = new AsyncLocalStorage();
 function currentToken() {
@@ -34,12 +30,9 @@ function sceneBlobName(token) {
 }
 
 // ============================================================
-// Scene persistence — Vercel Blob storage, since Vercel's serverless
-// functions have no durable local disk between invocations. This is
-// what makes the live viewer and Claude's tool calls agree on the
-// current model.
+// Scene persistence
 // ============================================================
-const memoryScenes = new Map(); // last-resort fallback if no Blob store is linked, keyed by token
+const memoryScenes = new Map();
 
 async function loadScene() {
   const token = currentToken();
@@ -106,7 +99,7 @@ function sanitizeParts(raw) {
 }
 
 // ============================================================
-// AI generation — this server's OWN Anthropic account, server-side.
+// AI generation
 // ============================================================
 function buildPrompt(promptRaw) {
   return [
@@ -191,14 +184,8 @@ ${items}
 `;
 }
 
-function baseUrl(req) {
-  const proto = req.headers["x-forwarded-proto"] || "https";
-  const host = req.headers["x-forwarded-host"] || req.headers.host;
-  return `${proto}://${host}`;
-}
-
 // ============================================================
-// MCP server — tools Claude calls once this is added as a connector.
+// MCP server
 // ============================================================
 const mcp = new McpServer({ name: "roblend", version: "1.0.0" });
 
@@ -322,7 +309,7 @@ mcp.registerTool(
 );
 
 // ============================================================
-// Viewer page — inlined so no extra file needs to ship with the function.
+// Viewer page
 // ============================================================
 const VIEWER_HTML = `<!doctype html>
 <html lang="id">
@@ -446,9 +433,7 @@ animate();
 </html>`;
 
 // ============================================================
-// Lobby — login + "Studio home" screen shown at the site root, styled
-// after the user's own roblend mockup (pixel/Minecraftia theme). Purely
-// client-side (localStorage accounts) — its only job is to get to /editor.
+// Lobby
 // ============================================================
 const LOBBY_HTML = `<!doctype html>
 <html lang="id">
@@ -630,7 +615,7 @@ function handleLogin() {
   } else {
     if (!users[username]) { showError('Akun tidak ditemukan! Daftar dulu.'); return; }
     if (users[username].password !== password) { showError('Password salah!'); return; }
-    if (!users[username].token) { users[username].token = genToken(); saveUsers(users); } // migrate old accounts
+    if (!users[username].token) { users[username].token = genToken(); saveUsers(users); }
     finishLogin(username, users);
   }
 }
@@ -663,9 +648,7 @@ window.onload = () => {
 </html>`;
 
 // ============================================================
-// Editor page — the real RoBlend editor: add/move/rotate/scale/delete
-// parts, edit transform and material, export .rbxmx, and sync with
-// whatever Claude builds through the MCP tools (shared Blob scene).
+// Editor page — dengan tombol MCP + modal setup tutorial
 // ============================================================
 const EDITOR_HTML = `<!doctype html>
 <html lang="id">
@@ -748,9 +731,9 @@ const EDITOR_HTML = `<!doctype html>
     </div>
     <button class="topbtn" id="saveCloudBtn">Simpan ke Cloud</button>
     <button class="topbtn" id="refreshBtn">Ambil dari Cloud</button>
-    <button class="topbtn" id="connectMcpBtn">Connect MCP</button>
     <div class="spacer"></div>
     <div class="sync-pill"><span class="dot" id="syncDot"></span><span id="syncLabel">tersinkron</span></div>
+    <button class="topbtn" id="mcpBtn" title="Setup MCP connector">MCP</button>
     <button class="topbtn primary" id="exportBtn">Export .rbxmx</button>
   </div>
   <div class="main">
@@ -807,6 +790,30 @@ const EDITOR_HTML = `<!doctype html>
     </div>
   </div>
 </div>
+
+<!-- Modal Setup MCP -->
+<div id="mcpModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#18181d; border:1px solid #2b2b33; border-radius:12px; max-width:480px; width:100%; max-height:86vh; overflow-y:auto; padding:20px; font-size:12.5px; line-height:1.65; color:#e7e7ec;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <strong style="color:#ff8a5c; font-size:13.5px;">Setup MCP — Sambungkan ke Claude</strong>
+      <button id="closeMcpModal" style="background:none; border:none; color:#9b9ba5; font-size:18px; cursor:pointer; line-height:1;">✕</button>
+    </div>
+    <ol style="padding-left:18px; color:#c9c9d1; display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+      <li>Salin URL MCP di bawah ini — URL sudah membawa token akun kamu, jadi scene tiap akun terpisah otomatis.</li>
+      <li>Di Claude (web/desktop), buka <b style="color:#fff;">Settings → Connectors → Add custom connector</b> (atau menu MCP).</li>
+      <li>Tempel URL MCP tadi, lalu simpan.</li>
+      <li>Kembali ke chat Claude dan minta misalnya: <i style="color:#ffb38a;">"Bikin pedang perak kecil pakai roblend_set_scene"</i>. Scene di editor ini otomatis tersinkron beberapa detik kemudian.</li>
+    </ol>
+    <div style="background:#101013; border:1px solid #2b2b33; border-radius:8px; padding:10px; display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+      <input id="mcpUrlInput" readonly style="flex:1; background:transparent; border:none; color:#7fb0ff; font-family:'JetBrains Mono',monospace; font-size:11px; outline:none; min-width:0;">
+      <button id="copyMcpUrlBtn" style="background:#ff7b4d; border:none; color:#1a1209; font-weight:700; padding:7px 12px; border-radius:6px; cursor:pointer; font-size:11px; flex-shrink:0;">Copy</button>
+    </div>
+    <div style="font-size:11px; color:#80808a;">
+      Catatan: tool <code style="color:#ffb38a;">roblend_generate_model</code> butuh <code style="color:#ffb38a;">ANTHROPIC_API_KEY</code> di server. Kalau tidak ada, pakai <code style="color:#ffb38a;">roblend_set_scene</code> — Claude akan mendesain part-nya sendiri lalu mengirim ke scene ini.
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -838,8 +845,6 @@ dirLight.position.set(5, 10, 7);
 scene.add(dirLight);
 scene.add(new THREE.GridHelper(20, 20, 0x444455, 0x2a2a33));
 
-// Per-account token: picks out which scene this editor talks to (/scene.json?token=...
-// and the MCP connector URL /mcp/<token>), so different roblend logins never collide.
 function readToken() {
   try {
     const session = JSON.parse(localStorage.getItem('roblend_session') || 'null');
@@ -944,8 +949,6 @@ canvas.addEventListener('pointerdown', (e) => {
   const tool = activeTool();
   if (tool === 'move' || tool === 'rotate' || tool === 'scale') {
     const hit = raycastAt(e);
-    // Falls back to whatever is already selected if the drag doesn't start exactly on
-    // a mesh (common on touch screens, where a fingertip rarely lands pixel-perfect).
     const target = hit || selected;
     if (target) {
       transformObj = target; transformMode = tool;
@@ -1178,10 +1181,18 @@ async function loadFromCloud(opts) {
   }
 }
 document.getElementById('refreshBtn').addEventListener('click', () => loadFromCloud({ force: true }));
-document.getElementById('connectMcpBtn').addEventListener('click', async () => {
-  const url = location.origin + '/mcp/' + SCENE_TOKEN;
-  try { await navigator.clipboard.writeText(url); toast('URL MCP disalin: ' + url + ' — pasang ini sebagai connector di Claude.'); }
-  catch { toast('URL MCP kamu: ' + url); }
+
+const mcpUrl = location.origin + '/mcp/' + SCENE_TOKEN;
+const mcpModal = document.getElementById('mcpModal');
+document.getElementById('mcpBtn').addEventListener('click', () => {
+  document.getElementById('mcpUrlInput').value = mcpUrl;
+  mcpModal.style.display = 'flex';
+});
+document.getElementById('closeMcpModal').addEventListener('click', () => { mcpModal.style.display = 'none'; });
+mcpModal.addEventListener('click', (e) => { if (e.target === mcpModal) mcpModal.style.display = 'none'; });
+document.getElementById('copyMcpUrlBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(mcpUrl); toast('URL MCP disalin: ' + mcpUrl); }
+  catch { toast('URL MCP: ' + mcpUrl); }
 });
 
 loadFromCloud({ silent: true });
@@ -1240,8 +1251,6 @@ app.post(["/mcp", "/mcp/:token"], async (req, res) => {
   }
 });
 
-// Run as a normal Node server locally; on Vercel the app is exported and
-// invoked per-request instead.
 if (!process.env.VERCEL) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => console.log(`RoBlend MCP server listening on :${PORT}`));
