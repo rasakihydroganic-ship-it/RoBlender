@@ -115,7 +115,7 @@ function buildPrompt(promptRaw) {
 async function generateParts(promptRaw) {
   if (!anthropic) throw new Error("ANTHROPIC_API_KEY belum diset di server ini.");
   const msg = await anthropic.messages.create({
-    model: "claude-sonnet-5",
+    model: "claude-sonnet-4-20250514",
     max_tokens: 4096,
     messages: [{ role: "user", content: buildPrompt(promptRaw) }],
   });
@@ -648,7 +648,7 @@ window.onload = () => {
 </html>`;
 
 // ============================================================
-// Editor page — dengan tombol MCP + modal setup tutorial
+// Editor page
 // ============================================================
 const EDITOR_HTML = `<!doctype html>
 <html lang="id">
@@ -1219,6 +1219,15 @@ animate();
 const app = express();
 app.use(express.json());
 
+// CORS untuk semua request (termasuk MCP)
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id, x-vercel-protection-bypass");
+  if (req.method === "OPTIONS") return res.status(204).end();
+  next();
+});
+
 app.get(["/scene.json", "/scene.json/:token"], async (req, res) => {
   const token = req.params.token || req.query.token || null;
   const scene = await sceneContext.run(token, () => loadScene());
@@ -1236,7 +1245,8 @@ app.get("/lobby", (req, res) => res.type("html").send(LOBBY_HTML));
 app.get("/", (req, res) => res.type("html").send(LOBBY_HTML));
 app.get("/healthz", (req, res) => res.json({ ok: true, hasAnthropicKey: !!anthropic, hasBlobStore: HAS_BLOB }));
 
-app.post(["/mcp", "/mcp/:token"], async (req, res) => {
+// MCP endpoints: GET + POST + OPTIONS (Streamable HTTP)
+async function handleMcp(req, res) {
   const token = req.params.token || null;
   try {
     await sceneContext.run(token, async () => {
@@ -1249,7 +1259,9 @@ app.post(["/mcp", "/mcp/:token"], async (req, res) => {
     console.error("MCP request failed:", err);
     if (!res.headersSent) res.status(500).json({ error: String((err && err.message) || err) });
   }
-});
+}
+app.get(["/mcp", "/mcp/:token"], handleMcp);
+app.post(["/mcp", "/mcp/:token"], handleMcp);
 
 if (!process.env.VERCEL) {
   const PORT = process.env.PORT || 3000;
