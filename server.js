@@ -516,7 +516,7 @@ const VIEWER_HTML = `<!doctype html>
 <title>RoBlend — Live Viewer</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Segoe UI', sans-serif; background: #151418; color: #e7e7ec; height: 100vh; overflow: hidden; }
+  body { font-family: 'Segoe UI', sans-serif; background: #12121c; color: #e7e7ec; height: 100vh; overflow: hidden; }
   #canvas3d { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
   #canvas3d:active { cursor: grabbing; }
   .pill { position: fixed; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; background: rgba(12,12,15,0.75); border: 1px solid #2a2a33; padding: 7px 12px; border-radius: 7px; font-size: 12px; color: #c9c9d1; }
@@ -529,7 +529,7 @@ const VIEWER_HTML = `<!doctype html>
 <body>
 <canvas id="canvas3d"></canvas>
 <div class="pill"><span class="dot"></span>RoBlend Live Viewer — <span id="updatedAt">memuat…</span></div>
-<div class="stat-chip">Parts <b id="partCount" style="color:#ff8a5c;">0</b></div>
+<div class="stat-chip">Parts <b id="partCount" style="color:#ffc24d;">0</b></div>
 <div class="hint">Drag: orbit · Scroll: zoom</div>
 <div class="empty" id="emptyMsg" style="display:none;">Scene masih kosong.<br>Minta Claude bikin sesuatu lewat tool RoBlend.</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -849,65 +849,92 @@ const EDITOR_HTML = `<!doctype html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RoBlend</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Inter', sans-serif; background: #151418; color: #e7e7ec; height: 100vh; overflow: hidden; font-size: 13px; }
+  :root {
+    --bg: #0f0f17;
+    --panel: #171723;
+    --panel2: #1c1c2a;
+    --line: #28283c;
+    --line-soft: #22223300;
+    --text: #e8e8f0;
+    --text-dim: #8c8ca0;
+    --amber: #ffb020;
+    --amber-soft: #ffc24d;
+    --cyan: #4fd3e8;
+    --danger: #ff5566;
+  }
+  body {
+    font-family: 'Inter', sans-serif; color: var(--text); height: 100vh; overflow: hidden; font-size: 13px;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(255,176,32,0.05), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 110%, rgba(79,211,232,0.05), transparent 60%),
+      var(--bg);
+  }
   button { font-family: inherit; cursor: pointer; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: #33333c; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb { background: #34344a; border-radius: 4px; }
   ::-webkit-scrollbar-track { background: transparent; }
   .app { width: 100%; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  .topbar { height: 46px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #1a1a1f; border-bottom: 1px solid #0e0e11; }
-  .logo { display: flex; align-items: center; gap: 8px; margin-right: 10px; font-weight: 800; font-size: 14px; }
-  .topbtn { display: flex; align-items: center; gap: 6px; background: #232329; border: 1px solid #2d2d36; color: #d4d4db; font-size: 11.5px; padding: 7px 11px; border-radius: 7px; }
-  .topbtn:hover { background: #2c2c34; color: #fff; }
-  .topbtn.primary { background: #ff7b4d; border-color: #ff7b4d; color: #1a1209; font-weight: 700; }
-  .topbtn.primary:hover { background: #ff9466; }
-  .name-input { background: #101013; border: 1px solid #2b2b33; color: #e7e7ec; font-size: 11.5px; padding: 7px 10px; border-radius: 7px; width: 150px; outline: none; }
+  .topbar { height: 46px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--panel2); border-bottom: 1px solid #090910; box-shadow: 0 1px 0 rgba(255,176,32,0.06); }
+  .logo { display: flex; align-items: center; gap: 8px; margin-right: 10px; font-family: 'Sora', sans-serif; font-weight: 700; font-size: 14.5px; letter-spacing: 0.2px; }
+  .logo svg { filter: drop-shadow(0 0 5px rgba(255,176,32,0.5)); }
+  .topbtn { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); color: #d4d4db; font-size: 11.5px; padding: 7px 11px; border-radius: 7px; transition: background 0.15s, border-color 0.15s, transform 0.1s; }
+  .topbtn:hover { background: #22223344; border-color: #3a3a56; color: #fff; }
+  .topbtn:active { transform: scale(0.96); }
+  .topbtn.primary { background: linear-gradient(155deg, var(--amber-soft), var(--amber)); border-color: var(--amber); color: #1d1203; font-weight: 700; box-shadow: 0 0 0 rgba(255,176,32,0); }
+  .topbtn.primary:hover { box-shadow: 0 2px 14px rgba(255,176,32,0.45); filter: brightness(1.04); }
+  .name-input { background: #0b0b13; border: 1px solid var(--line); color: var(--text); font-size: 11.5px; padding: 7px 10px; border-radius: 7px; width: 150px; outline: none; transition: border-color 0.15s; }
+  .name-input:focus { border-color: var(--amber); }
   .spacer { flex: 1; }
-  .sync-pill { display: flex; align-items: center; gap: 6px; background: #101013; border: 1px solid #262630; border-radius: 7px; padding: 5px 10px; font-size: 11px; color: #8c8c96; }
-  .dot { width: 6px; height: 6px; border-radius: 50%; background: #39d97a; display: inline-block; flex-shrink: 0; }
-  .dot.busy { background: #f5c24d; }
-  .ver-chip { background: #101013; border: 1px solid #262630; border-radius: 7px; padding: 5px 8px; font-size: 10.5px; color: #7b9cff; font-family: 'JetBrains Mono', monospace; }
+  .sync-pill { display: flex; align-items: center; gap: 6px; background: #0b0b13; border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; font-size: 11px; color: var(--text-dim); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #39d97a; display: inline-block; flex-shrink: 0; box-shadow: 0 0 6px rgba(57,217,122,0.7); }
+  .dot.busy { background: #f5c24d; box-shadow: 0 0 6px rgba(245,194,77,0.7); }
+  .ver-chip { background: #0b0b13; border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; font-size: 10.5px; color: var(--cyan); font-family: 'JetBrains Mono', monospace; }
   #updateBanner { display:none; background:#143a2a; border-bottom:1px solid #1f6b4a; color:#b9ffd6; padding:8px 12px; font-size:12px; align-items:center; gap:10px; }
   #updateBanner.show { display:flex; }
   #updateBanner button { margin-left:auto; background:#39d97a; border:none; color:#08281a; font-weight:700; padding:5px 12px; border-radius:6px; cursor:pointer; font-size:11.5px; }
   .main { flex: 1; display: flex; min-height: 0; overflow: hidden; }
-  .toolbar { width: 52px; flex-shrink: 0; background: #18181d; border-right: 1px solid #0e0e11; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 6px; overflow-y: auto; }
-  .tool-btn { width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px; border: 1px solid #2b2b33; background: #1f1f26; color: #9b9ba5; display: flex; align-items: center; justify-content: center; }
-  .tool-btn:hover { background: #262630; color: #fff; }
-  .tool-btn.active { background: #ff7b4d; color: #1a1209; border-color: #ff7b4d; }
+  .toolbar { width: 52px; flex-shrink: 0; background: var(--panel); border-right: 1px solid #090910; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 6px; overflow-y: auto; }
+  .tool-btn { width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px; border: 1px solid var(--line); background: #1e1e2c; color: #9b9ba5; display: flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s, transform 0.1s; }
+  .tool-btn:hover { background: #262638; color: #fff; }
+  .tool-btn:active { transform: scale(0.92); }
+  .tool-btn.active { background: var(--amber); color: #1d1203; border-color: var(--amber); box-shadow: 0 0 10px rgba(255,176,32,0.4); }
   .tool-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-  .tool-divider { width: 24px; height: 1px; background: #2b2b33; margin: 6px 0; flex-shrink: 0; }
+  .tool-divider { width: 24px; height: 1px; background: var(--line); margin: 6px 0; flex-shrink: 0; }
   .center { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
-  .outliner { height: 150px; flex-shrink: 0; background: #151418; border-bottom: 1px solid #0e0e11; display: flex; flex-direction: column; overflow: hidden; }
-  .outliner-head { padding: 9px 12px; font-size: 10.5px; font-weight: 700; color: #7b7b85; text-transform: uppercase; letter-spacing: 0.6px; flex-shrink: 0; }
+  .outliner { height: 150px; flex-shrink: 0; background: var(--bg); border-bottom: 1px solid #090910; display: flex; flex-direction: column; overflow: hidden; }
+  .outliner-head { padding: 9px 12px; font-size: 10.5px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.6px; flex-shrink: 0; }
   .outliner-list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
   .outliner-empty { color: #55555e; font-size: 11.5px; padding: 10px 8px; }
-  .outliner-item { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: none; border-radius: 6px; text-align: left; background: transparent; border-left: 2px solid transparent; }
-  .outliner-item:hover { background: #1e1e24; }
-  .outliner-item.active { background: rgba(255,123,77,0.12); border-left-color: #ff7b4d; }
+  .outliner-item { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: none; border-radius: 6px; text-align: left; background: transparent; border-left: 2px solid transparent; transition: background 0.12s, border-color 0.12s; }
+  .outliner-item:hover { background: #20202e; }
+  .outliner-item.active { background: rgba(79,211,232,0.1); border-left-color: var(--cyan); }
   .outliner-item .dot2 { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
   .outliner-item span.label { font-size: 12px; color: #b7b7c0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .viewport { flex: 1; min-height: 0; position: relative; background: #1d1d23; overflow: hidden; }
+  .viewport { flex: 1; min-height: 0; position: relative; background:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px) 0 0/28px 28px,
+      #16161f;
+    overflow: hidden; }
   #canvas3d { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
   #canvas3d:active { cursor: grabbing; }
-  .pill { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; background: rgba(12,12,15,0.7); border: 1px solid #2a2a33; padding: 6px 11px; border-radius: 7px; backdrop-filter: blur(4px); font-size: 11px; color: #c9c9d1; pointer-events: none; }
-  .hint-chip { position: absolute; bottom: 14px; right: 14px; background: rgba(12,12,15,0.7); border: 1px solid #2a2a33; padding: 5px 10px; border-radius: 6px; font-size: 10px; color: #80808a; backdrop-filter: blur(4px); pointer-events: none; }
-  .right-panel { width: 270px; flex-shrink: 0; background: #18181d; border-left: 1px solid #0e0e11; display: flex; flex-direction: column; overflow-y: auto; padding: 14px; gap: 14px; }
-  .box { background: #151418; border: 1px solid #262630; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
-  .box-title { font-size: 10px; font-weight: 700; color: #ff8a5c; text-transform: uppercase; letter-spacing: 0.6px; }
+  .pill { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; background: rgba(14,14,20,0.72); border: 1px solid #2a2a3c; padding: 6px 11px; border-radius: 7px; backdrop-filter: blur(4px); font-size: 11px; color: #c9c9d1; pointer-events: none; }
+  .hint-chip { position: absolute; bottom: 14px; right: 14px; background: rgba(14,14,20,0.72); border: 1px solid #2a2a3c; padding: 5px 10px; border-radius: 6px; font-size: 10px; color: var(--text-dim); backdrop-filter: blur(4px); pointer-events: none; }
+  .right-panel { width: 270px; flex-shrink: 0; background: var(--panel); border-left: 1px solid #090910; display: flex; flex-direction: column; overflow-y: auto; padding: 14px; gap: 14px; }
+  .box { background: var(--bg); border: 1px solid #22223a; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .box-title { font-size: 10px; font-weight: 700; color: var(--amber-soft); text-transform: uppercase; letter-spacing: 0.6px; }
   .box-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 8px; }
   .box-head span.sel { font-size: 10.5px; color: #6f6f78; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .del-btn { flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px; border: 1px solid #3a2420; background: #251714; color: #ff8a7a; display: flex; align-items: center; justify-content: center; }
-  .del-btn:hover { background: #ff4d4d; color: #1a0a08; border-color: #ff4d4d; }
+  .del-btn { flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px; border: 1px solid #3a2420; background: #251714; color: #ff8a7a; display: flex; align-items: center; justify-content: center; transition: background 0.15s, border-color 0.15s; }
+  .del-btn:hover { background: var(--danger); color: #1a0a08; border-color: var(--danger); }
   .del-btn:disabled { opacity: 0.35; cursor: default; }
   .axis-row { display: flex; align-items: center; gap: 8px; }
   .axis-row span.axis { width: 20px; font-size: 11px; font-weight: 700; }
-  .axis-row input, select { flex: 1; background: #101013; border: 1px solid #2b2b33; border-radius: 5px; padding: 5px 8px; color: #e7e7ec; font-family: 'JetBrains Mono', monospace; font-size: 11px; outline: none; }
+  .axis-row input, select { flex: 1; background: #0e0e18; border: 1px solid #2a2a3c; border-radius: 5px; padding: 5px 8px; color: #e7e7ec; font-family: 'JetBrains Mono', monospace; font-size: 11px; outline: none; }
   select { font-family: 'Inter', sans-serif; padding: 6px 8px; }
-  .hr { height: 1px; background: #24242c; margin: 6px 0; }
+  .hr { height: 1px; background: #25253a; margin: 6px 0; }
   .field-row { display: flex; align-items: center; gap: 8px; }
   .field-row span.label2 { width: 46px; font-size: 10.5px; color: #8c8c96; flex-shrink: 0; }
   .swatch { width: 22px; height: 22px; border-radius: 5px; background: #ffffff; border: 1px solid #3a3a42; flex-shrink: 0; padding: 0; }
@@ -916,19 +943,19 @@ const EDITOR_HTML = `<!doctype html>
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:1000; align-items:center; justify-content:center; padding:16px; }
   .modal-backdrop.show { display:flex; }
-  .modal-card { background:#18181d; border:1px solid #2b2b33; border-radius:12px; max-width:440px; width:100%; max-height:86vh; overflow-y:auto; padding:20px; font-size:12.5px; line-height:1.65; color:#e7e7ec; }
+  .modal-card { background:#191925; border:1px solid #2a2a3c; border-radius:12px; max-width:440px; width:100%; max-height:86vh; overflow-y:auto; padding:20px; font-size:12.5px; line-height:1.65; color:#e7e7ec; }
   .modal-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
-  .modal-title strong { color:#ff8a5c; font-size:13.5px; }
+  .modal-title strong { color:#ffc24d; font-size:13.5px; }
   .modal-close { background:none; border:none; color:#9b9ba5; font-size:18px; cursor:pointer; line-height:1; }
   .setting-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 0; }
   .setting-row label { color:#c9c9d1; font-size:12px; flex:1; }
-  .setting-row input[type=number], .setting-row select { width:110px; background:#101013; border:1px solid #2b2b33; border-radius:5px; padding:5px 8px; color:#e7e7ec; font-family:'JetBrains Mono',monospace; font-size:11px; outline:none; }
-  .setting-row input[type=checkbox] { width:16px; height:16px; accent-color:#ff7b4d; }
+  .setting-row input[type=number], .setting-row select { width:110px; background:#0e0e18; border:1px solid #2a2a3c; border-radius:5px; padding:5px 8px; color:#e7e7ec; font-family:'JetBrains Mono',monospace; font-size:11px; outline:none; }
+  .setting-row input[type=checkbox] { width:16px; height:16px; accent-color:#ffb020; }
   .setting-row input[type=color] { width:44px; height:26px; padding:0; border:1px solid #3a3a42; border-radius:5px; background:transparent; }
-  .modal-divider { height:1px; background:#24242c; margin:8px 0; }
+  .modal-divider { height:1px; background:#25253a; margin:8px 0; }
   .modal-actions { display:flex; gap:8px; margin-top:16px; }
-  .modal-actions button { flex:1; background:#232329; border:1px solid #2d2d36; color:#d4d4db; padding:8px; border-radius:6px; cursor:pointer; font-size:11px; }
-  .modal-actions button:hover { background:#2c2c34; }
+  .modal-actions button { flex:1; background:#232334; border:1px solid #2c2c40; color:#d4d4db; padding:8px; border-radius:6px; cursor:pointer; font-size:11px; }
+  .modal-actions button:hover { background:#2e2e42; }
   @media (max-width: 760px) {
     .right-panel { position: fixed; top: 46px; bottom: 0; right: 0; width: 82vw; max-width: 300px; transform: translateX(100%); transition: transform 0.2s ease; z-index: 40; box-shadow: -12px 0 26px rgba(0,0,0,0.45); }
     .right-panel.open { transform: translateX(0); }
@@ -939,7 +966,7 @@ const EDITOR_HTML = `<!doctype html>
 <div class="app">
   <div class="topbar">
     <div class="logo">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ff7b4d" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 3v9M4 7.5l8 4.5 8-4.5"/></svg>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffb020" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 3v9M4 7.5l8 4.5 8-4.5"/></svg>
       RoBlend
     </div>
     <input class="name-input" id="sceneName" value="Scene" title="Nama scene">
@@ -1106,7 +1133,7 @@ const EDITOR_HTML = `<!doctype html>
     <div class="modal-divider"></div>
     <div class="setting-row">
       <label>Background</label>
-      <input type="color" id="setBg" value="#1d1d23">
+      <input type="color" id="setBg" value="#1a1a28">
     </div>
     <div class="setting-row">
       <label>Camera FOV</label>
@@ -1136,9 +1163,9 @@ const EDITOR_HTML = `<!doctype html>
       <li>Tempel URL MCP tadi, lalu simpan.</li>
       <li>Kembali ke chat Claude dan minta misalnya: <i style="color:#ffb38a;">"Bikin pedang perak pakai roblend_generate_model"</i>.</li>
     </ol>
-    <div style="background:#101013; border:1px solid #2b2b33; border-radius:8px; padding:10px; display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+    <div style="background:#0e0e18; border:1px solid #2a2a3c; border-radius:8px; padding:10px; display:flex; align-items:center; gap:8px; margin-bottom:14px;">
       <input id="mcpUrlInput" readonly style="flex:1; background:transparent; border:none; color:#7fb0ff; font-family:'JetBrains Mono',monospace; font-size:11px; outline:none; min-width:0;">
-      <button id="copyMcpUrlBtn" style="background:#ff7b4d; border:none; color:#1a1209; font-weight:700; padding:7px 12px; border-radius:6px; cursor:pointer; font-size:11px; flex-shrink:0;">Copy</button>
+      <button id="copyMcpUrlBtn" style="background:#ffb020; border:none; color:#1d1203; font-weight:700; padding:7px 12px; border-radius:6px; cursor:pointer; font-size:11px; flex-shrink:0;">Copy</button>
     </div>
     <div style="font-size:11px; color:#80808a;">Server jalan tanpa API key: <code style="color:#ffb38a;">roblend_generate_model</code> pakai LLM keyless (Pollinations) + fallback prosedural.</div>
   </div>
@@ -1185,7 +1212,7 @@ const DEFAULT_SETTINGS = {
   snapScale: 0,
   autoSave: true,
   autoSaveMs: 5000,
-  bgColor: '#1d1d23',
+  bgColor: '#1a1a28',
   fov: 50,
   gizmoPx: 100,
 };
@@ -1207,7 +1234,7 @@ function syncSettingsUI() {
   document.getElementById('setSnapScale').value = String(settings.snapScale);
   document.getElementById('setAutoSave').checked = !!settings.autoSave;
   document.getElementById('setAutoSaveMs').value = String(settings.autoSaveMs);
-  document.getElementById('setBg').value = settings.bgColor || '#1d1d23';
+  document.getElementById('setBg').value = settings.bgColor || '#1a1a28';
   document.getElementById('setFov').value = settings.fov;
   document.getElementById('setGizmoPx').value = settings.gizmoPx;
 }
@@ -1236,7 +1263,7 @@ function setSync(state) {
 // ============================================================
 const canvas = document.getElementById('canvas3d');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(settings.bgColor || '#1d1d23');
+scene.background = new THREE.Color(settings.bgColor || '#1a1a28');
 const camera = new THREE.PerspectiveCamera(settings.fov || 50, 1, 0.1, 2000);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -1913,298 +1940,4 @@ function partToXml(p, idx) {
     '     <X>' + x.toFixed(3) + '</X><Y>' + y.toFixed(3) + '</Y><Z>' + z.toFixed(3) + '</Z>\\n' +
     '     <R00>' + m.R00.toFixed(4) + '</R00><R01>' + m.R01.toFixed(4) + '</R01><R02>' + m.R02.toFixed(4) + '</R02>\\n' +
     '     <R10>' + m.R10.toFixed(4) + '</R10><R11>' + m.R11.toFixed(4) + '</R11><R12>' + m.R12.toFixed(4) + '</R12>\\n' +
-    '     <R20>' + m.R20.toFixed(4) + '</R20><R21>' + m.R21.toFixed(4) + '</R21><R22>' + m.R22.toFixed(4) + '</R22>\\n' +
-    '    </CoordinateFrame>\\n' +
-    '    <Color3uint8 name="Color3uint8">' + packed + '</Color3uint8>\\n' +
-    '    <int name="shape">' + shapeNum + '</int>\\n' +
-    '    <string name="Material">' + p.materialPreset + '</string>\\n' +
-    '    <float name="Transparency">' + transparency + '</float>\\n' +
-    '    <bool name="Anchored">true</bool>\\n' +
-    '    <bool name="CanCollide">true</bool>\\n' +
-    '   </Properties>\\n' +
-    '  </Item>';
-}
-function buildRbxmx(parts) {
-  const items = parts.map(partToXml).join('\\n');
-  return '<?xml version="1.0" encoding="utf-8"?>\\n' +
-    '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\\n' +
-    ' <Item class="Model" referent="ROBLEND-ROOT">\\n' +
-    '  <Properties><string name="Name">RoBlend Export</string></Properties>\\n' +
-    items + '\\n' +
-    ' </Item>\\n' +
-    '</roblox>\\n';
-}
-document.getElementById('exportBtn').addEventListener('click', () => {
-  if (!objects.length) { toast('Scene kosong.'); return; }
-  const xml = buildRbxmx(objects.map(partFromMesh));
-  const name = (document.getElementById('sceneName').value || 'scene')
-    .trim().replace(/[^a-zA-Z0-9_-]+/g, '_') || 'scene';
-  const blob = new Blob([xml], { type: 'application/xml' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name + '.rbxmx';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast('File di-download: ' + a.download);
-});
-
-// ============================================================
-// Cloud save / load + Auto-save system
-// ============================================================
-async function saveToCloud(opts) {
-  opts = opts || {};
-  setSync('busy');
-  try {
-    const parts = objects.map(partFromMesh);
-    const name = (document.getElementById('sceneName').value || 'Scene').trim() || 'Scene';
-    const res = await fetch(sceneUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parts }) });
-    const data = await res.json();
-    lastRemoteUpdatedAt = data.updatedAt;
-    if (data.name) document.getElementById('sceneName').value = data.name;
-    dirty = false;
-    setSync('synced');
-    if (!opts.silent) toast('Tersimpan ke dashboard akun: "' + (data.name || name) + '".');
-  } catch (err) {
-    setSync('dirty');
-    toast('Gagal menyimpan: ' + err.message);
-  }
-}
-document.getElementById('saveCloudBtn').addEventListener('click', () => saveToCloud());
-
-async function loadFromCloud(opts) {
-  opts = opts || {};
-  try {
-    const res = await fetch(sceneUrl(), { cache: 'no-store' });
-    const data = await res.json();
-    if (data.updatedAt === lastRemoteUpdatedAt && !opts.force) return;
-    lastRemoteUpdatedAt = data.updatedAt;
-    if (data.name) document.getElementById('sceneName').value = data.name;
-    rebuildFromParts(data.parts || []);
-    dirty = false;
-    setSync('synced');
-    if (!opts.silent) toast('Dimuat dari cloud: ' + (data.parts || []).length + ' part.');
-  } catch (err) {
-    if (!opts.silent) toast('Gagal memuat dari cloud: ' + err.message);
-  }
-}
-document.getElementById('refreshBtn').addEventListener('click', () => loadFromCloud({ force: true }));
-
-let autoSaveTimer = null;
-function setupAutoSave() {
-  if (autoSaveTimer) { clearInterval(autoSaveTimer); autoSaveTimer = null; }
-  if (!settings.autoSave) return;
-  const ms = Math.max(1000, Number(settings.autoSaveMs) || 5000);
-  autoSaveTimer = setInterval(() => {
-    if (dirty) saveToCloud({ silent: true });
-  }, ms);
-}
-
-// ============================================================
-// Apply settings
-// ============================================================
-function applySettings() {
-  rebuildGrid();
-  try { scene.background = new THREE.Color(settings.bgColor || '#1d1d23'); } catch {}
-  const fov = Math.max(20, Math.min(120, Number(settings.fov) || 50));
-  if (camera.fov !== fov) {
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-  }
-  setupAutoSave();
-}
-
-// Bind settings inputs
-function bindSettings() {
-  const on = (id, key, parse) => {
-    const el = document.getElementById(id);
-    el.addEventListener('change', () => {
-      let v;
-      if (el.type === 'checkbox') v = el.checked;
-      else v = parse ? parse(el.value) : el.value;
-      settings[key] = v;
-      saveSettings();
-      applySettings();
-    });
-  };
-  on('setShowGrid', 'showGrid');
-  on('setGridSize', 'gridSize', (v) => Math.max(4, Math.min(200, Number(v) || 20)));
-  on('setSnapMove', 'snapMove', (v) => Number(v) || 0);
-  on('setSnapRotate', 'snapRotate', (v) => Number(v) || 0);
-  on('setSnapScale', 'snapScale', (v) => Number(v) || 0);
-  on('setAutoSave', 'autoSave');
-  on('setAutoSaveMs', 'autoSaveMs', (v) => Number(v) || 5000);
-  on('setBg', 'bgColor');
-  on('setFov', 'fov', (v) => Math.max(20, Math.min(120, Number(v) || 50)));
-  on('setGizmoPx', 'gizmoPx', (v) => Math.max(60, Math.min(200, Number(v) || 100)));
-}
-bindSettings();
-
-document.getElementById('settingsBtn').addEventListener('click', () => {
-  syncSettingsUI();
-  document.getElementById('settingsModal').classList.add('show');
-});
-document.getElementById('closeSettingsModal').addEventListener('click', () => {
-  document.getElementById('settingsModal').classList.remove('show');
-});
-document.getElementById('settingsModal').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('settingsModal')) {
-    document.getElementById('settingsModal').classList.remove('show');
-  }
-});
-document.getElementById('resetSettingsBtn').addEventListener('click', () => {
-  settings = { ...DEFAULT_SETTINGS };
-  saveSettings();
-  syncSettingsUI();
-  applySettings();
-  toast('Settings di-reset ke default');
-});
-document.getElementById('resetCameraBtn').addEventListener('click', () => {
-  resetCamera();
-  toast('Camera di-reset');
-});
-
-// ============================================================
-// MCP modal
-// ============================================================
-const mcpUrl = location.origin + '/mcp/' + SCENE_TOKEN;
-document.getElementById('mcpBtn').addEventListener('click', () => {
-  document.getElementById('mcpUrlInput').value = mcpUrl;
-  document.getElementById('mcpModal').classList.add('show');
-});
-document.getElementById('closeMcpModal').addEventListener('click', () => {
-  document.getElementById('mcpModal').classList.remove('show');
-});
-document.getElementById('mcpModal').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('mcpModal')) {
-    document.getElementById('mcpModal').classList.remove('show');
-  }
-});
-document.getElementById('copyMcpUrlBtn').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(mcpUrl); toast('URL MCP disalin: ' + mcpUrl); }
-  catch { toast('URL MCP: ' + mcpUrl); }
-});
-
-// ============================================================
-// Keyboard shortcuts
-// ============================================================
-document.addEventListener('keydown', (e) => {
-  const tag = (e.target && e.target.tagName) || '';
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.ctrlKey || e.metaKey) {
-    if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-    else if ((e.key === 'z' && e.shiftKey) || e.key === 'y') { e.preventDefault(); redo(); }
-  } else if (e.key === 'Delete' || e.key === 'Backspace') {
-    if (selected) { e.preventDefault(); deleteObject(selected); }
-  } else if (e.key === 'f' || e.key === 'F') {
-    focusSelected();
-  } else if (e.key === 'r' || e.key === 'R') {
-    resetCamera();
-  } else if (e.key === '1') {
-    document.querySelector('.tool-btn[data-tool="select"]').click();
-  } else if (e.key === '2') {
-    document.querySelector('.tool-btn[data-tool="move"]').click();
-  } else if (e.key === '3') {
-    document.querySelector('.tool-btn[data-tool="rotate"]').click();
-  } else if (e.key === '4') {
-    document.querySelector('.tool-btn[data-tool="scale"]').click();
-  }
-});
-
-// ============================================================
-// Init
-// ============================================================
-refreshCanvasRect();
-applySettings();
-syncSettingsUI();
-checkServerVersion(true);
-setInterval(() => checkServerVersion(false), 15000);
-loadFromCloud({ silent: true });
-setInterval(() => { if (!dirty) loadFromCloud({ silent: true }); }, 4000);
-refreshUndoButtons();
-
-function resize() {
-  refreshCanvasRect();
-  if (!canvasRect.width || !canvasRect.height) return;
-  renderer.setSize(canvasRect.width, canvasRect.height, false);
-  camera.aspect = canvasRect.width / canvasRect.height;
-  camera.updateProjectionMatrix();
-}
-window.addEventListener('resize', resize);
-setTimeout(resize, 100);
-function animate() { requestAnimationFrame(animate); updateGizmo(); renderer.render(scene, camera); }
-animate();
-</script>
-</body>
-</html>`;
-
-// ============================================================
-// HTTP app
-// ============================================================
-const app = express();
-app.use(express.json({ limit: "2mb" }));
-
-app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id, x-vercel-protection-bypass");
-  if (req.method === "OPTIONS") return res.status(204).end();
-  next();
-});
-
-app.get(["/scene.json", "/scene.json/:token"], async (req, res) => {
-  try {
-    const token = req.params.token || req.query.token || null;
-    const scene = await sceneContext.run(token, () => loadScene());
-    res.json(scene);
-  } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
-});
-app.post(["/scene.json", "/scene.json/:token"], async (req, res) => {
-  try {
-    const token = req.params.token || req.query.token || null;
-    const parts = sanitizeParts((req.body && req.body.parts) || []) || [];
-    const name = sanitizeSceneName(req.body && req.body.name) || null;
-    const scene = await sceneContext.run(token, () => saveScene({ name, parts }));
-    res.json(scene);
-  } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
-});
-
-app.get("/version", (req, res) => res.json(serverInfo()));
-app.get("/healthz", (req, res) => res.json(serverInfo()));
-
-app.get("/viewer", (req, res) => res.type("html").send(VIEWER_HTML));
-app.get("/editor", (req, res) => res.type("html").send(EDITOR_HTML));
-app.get("/lobby", (req, res) => res.type("html").send(LOBBY_HTML));
-app.get("/", (req, res) => res.type("html").send(LOBBY_HTML));
-
-async function handleMcp(req, res) {
-  const token = req.params.token || null;
-  try {
-    await sceneContext.run(token, async () => {
-      const server = createMcpServer();
-      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-      res.on("close", () => { try { transport.close(); } catch {} });
-      await server.connect(transport);
-      await transport.handleRequest(req, res, req.body);
-    });
-  } catch (err) {
-    console.error("MCP request failed:", err);
-    if (!res.headersSent) res.status(500).json({ error: String((err && err.message) || err) });
-  }
-}
-app.get(["/mcp", "/mcp/:token"], handleMcp);
-app.post(["/mcp", "/mcp/:token"], handleMcp);
-
-app.use((err, req, res, next) => {
-  console.error("Unhandled error:", err);
-  if (!res.headersSent) res.status(500).json({ error: String((err && err.message) || err) });
-});
-
-if (!process.env.VERCEL) {
-  const PORT = process.env.PORT || 3000;
-  app.listen(PORT, () => console.log("RoBlend MCP server listening on :" + PORT));
-}
-
-export default app;
+    '     <R20>' + m
