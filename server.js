@@ -13,13 +13,14 @@ const SCENE_BLOB_NAME = "roblend-scene.json";
 const HAS_BLOB = !!process.env.BLOB_READ_WRITE_TOKEN;
 
 // ============================================================
-// INFO UPDATE SERVER — ubah ini tiap kali rilis update baru
+// INFO UPDATE SERVER
 // ============================================================
-const SERVER_VERSION = "2.2.0";
-const SERVER_UPDATED_AT = "2026-02-14T12:00:00.000Z";
+const SERVER_VERSION = "2.3.0";
+const SERVER_UPDATED_AT = "2026-02-20T12:00:00.000Z";
 const SERVER_CHANGELOG = [
+  { version: "2.3.0", date: "2026-02-20", notes: "Gizmo hitbox gede + constant screen size, Settings panel, Snap system, Undo/Redo, Auto-save, Focus/Reset camera, Export .rbxmx download file" },
   { version: "2.2.0", date: "2026-02-14", notes: "Info update otomatis di editor/lobby, /version, MCP roblend_server_info" },
-  { version: "2.1.0", date: "2026-02-10", notes: "Scene name + dashboard Recent, Gizmo Move/Rotate/Scale, 9 shape (Cone/Wedge/Torus/Capsule/Pyramid/Prism)" },
+  { version: "2.1.0", date: "2026-02-10", notes: "Scene name + dashboard Recent, Gizmo Move/Rotate/Scale, 9 shape" },
   { version: "2.0.0", date: "2026-02-01", notes: "Generate model tanpa API key (keyless LLM + fallback prosedural)" },
 ];
 
@@ -336,7 +337,7 @@ ${items}
 }
 
 // ============================================================
-// MCP server factory (per-request)
+// MCP server factory
 // ============================================================
 const PART_SHAPE = z.object({
   name: z.string().optional(),
@@ -436,7 +437,6 @@ function createMcpServer() {
     return { content: [{ type: "text", text: buildRbxmx(scene.parts) }] };
   });
 
-  // TOOL BARU: info update server
   registerToolCompat(server, "roblend_server_info", {
     title: "Info versi & update server RoBlend",
     description: "Returns current RoBlend server version, last updated time, deployment info, and changelog.",
@@ -611,7 +611,7 @@ animate();
 </html>`;
 
 // ============================================================
-// Lobby (dengan versi server di footer)
+// Lobby
 // ============================================================
 const LOBBY_HTML = `<!doctype html>
 <html lang="id">
@@ -878,6 +878,7 @@ const EDITOR_HTML = `<!doctype html>
   .tool-btn { width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px; border: 1px solid #2b2b33; background: #1f1f26; color: #9b9ba5; display: flex; align-items: center; justify-content: center; }
   .tool-btn:hover { background: #262630; color: #fff; }
   .tool-btn.active { background: #ff7b4d; color: #1a1209; border-color: #ff7b4d; }
+  .tool-btn:disabled { opacity: 0.3; cursor: not-allowed; }
   .tool-divider { width: 24px; height: 1px; background: #2b2b33; margin: 6px 0; flex-shrink: 0; }
   .center { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
   .outliner { height: 150px; flex-shrink: 0; background: #151418; border-bottom: 1px solid #0e0e11; display: flex; flex-direction: column; overflow: hidden; }
@@ -913,6 +914,21 @@ const EDITOR_HTML = `<!doctype html>
   .note { font-size: 10.5px; color: #80808a; line-height: 1.5; }
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: #202026; border: 1px solid #33333d; color: #e7e7ec; padding: 10px 16px; border-radius: 8px; font-size: 12px; box-shadow: 0 10px 24px rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 999; max-width: 80vw; text-align: center; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:1000; align-items:center; justify-content:center; padding:16px; }
+  .modal-backdrop.show { display:flex; }
+  .modal-card { background:#18181d; border:1px solid #2b2b33; border-radius:12px; max-width:440px; width:100%; max-height:86vh; overflow-y:auto; padding:20px; font-size:12.5px; line-height:1.65; color:#e7e7ec; }
+  .modal-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .modal-title strong { color:#ff8a5c; font-size:13.5px; }
+  .modal-close { background:none; border:none; color:#9b9ba5; font-size:18px; cursor:pointer; line-height:1; }
+  .setting-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 0; }
+  .setting-row label { color:#c9c9d1; font-size:12px; flex:1; }
+  .setting-row input[type=number], .setting-row select { width:110px; background:#101013; border:1px solid #2b2b33; border-radius:5px; padding:5px 8px; color:#e7e7ec; font-family:'JetBrains Mono',monospace; font-size:11px; outline:none; }
+  .setting-row input[type=checkbox] { width:16px; height:16px; accent-color:#ff7b4d; }
+  .setting-row input[type=color] { width:44px; height:26px; padding:0; border:1px solid #3a3a42; border-radius:5px; background:transparent; }
+  .modal-divider { height:1px; background:#24242c; margin:8px 0; }
+  .modal-actions { display:flex; gap:8px; margin-top:16px; }
+  .modal-actions button { flex:1; background:#232329; border:1px solid #2d2d36; color:#d4d4db; padding:8px; border-radius:6px; cursor:pointer; font-size:11px; }
+  .modal-actions button:hover { background:#2c2c34; }
   @media (max-width: 760px) {
     .right-panel { position: fixed; top: 46px; bottom: 0; right: 0; width: 82vw; max-width: 300px; transform: translateX(100%); transition: transform 0.2s ease; z-index: 40; box-shadow: -12px 0 26px rgba(0,0,0,0.45); }
     .right-panel.open { transform: translateX(0); }
@@ -932,6 +948,7 @@ const EDITOR_HTML = `<!doctype html>
     <div class="spacer"></div>
     <span class="ver-chip" id="serverVer">v…</span>
     <div class="sync-pill"><span class="dot" id="syncDot"></span><span id="syncLabel">tersinkron</span></div>
+    <button class="topbtn" id="settingsBtn" title="Settings">⚙</button>
     <button class="topbtn" id="mcpBtn" title="Setup MCP connector">MCP</button>
     <button class="topbtn primary" id="exportBtn">Export .rbxmx</button>
   </div>
@@ -958,6 +975,10 @@ const EDITOR_HTML = `<!doctype html>
       <button class="tool-btn" data-tool="pyramid" title="Add Pyramid"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l8 17H4L12 3zM12 3v17"/></svg></button>
       <button class="tool-btn" data-tool="prism" title="Add Prism"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/></svg></button>
       <button class="tool-btn" data-tool="delete" title="Delete selected"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+      <div class="tool-divider"></div>
+      <button class="tool-btn" id="undoBtn" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h12a5 5 0 0 1 5 5v5"/></svg></button>
+      <button class="tool-btn" id="redoBtn" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H8a5 5 0 0 0-5 5v5"/></svg></button>
+      <button class="tool-btn" id="focusBtn" title="Focus selected (F)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     </div>
     <div class="center">
       <div class="outliner">
@@ -966,7 +987,7 @@ const EDITOR_HTML = `<!doctype html>
       </div>
       <div class="viewport">
         <canvas id="canvas3d"></canvas>
-        <div class="pill">Drag: orbit · Pilih objek lalu pakai Gizmo (Move/Rotate/Scale)</div>
+        <div class="pill">Drag: orbit · Gizmo: Move/Rotate/Scale · F: focus · Del: hapus</div>
         <div class="hint-chip" id="emptyHint" style="display:none;">Scene kosong — pakai toolbar, atau minta Claude bikin lewat chat</div>
       </div>
     </div>
@@ -1020,11 +1041,94 @@ const EDITOR_HTML = `<!doctype html>
   </div>
 </div>
 
-<div id="mcpModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:1000; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#18181d; border:1px solid #2b2b33; border-radius:12px; max-width:480px; width:100%; max-height:86vh; overflow-y:auto; padding:20px; font-size:12.5px; line-height:1.65; color:#e7e7ec;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-      <strong style="color:#ff8a5c; font-size:13.5px;">Setup MCP — Sambungkan ke Claude</strong>
-      <button id="closeMcpModal" style="background:none; border:none; color:#9b9ba5; font-size:18px; cursor:pointer; line-height:1;">✕</button>
+<!-- Settings modal -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal-card">
+    <div class="modal-title">
+      <strong>⚙ Settings</strong>
+      <button class="modal-close" id="closeSettingsModal">✕</button>
+    </div>
+    <div class="setting-row">
+      <label>Show Grid</label>
+      <input type="checkbox" id="setShowGrid" checked>
+    </div>
+    <div class="setting-row">
+      <label>Grid Size (studs)</label>
+      <input type="number" id="setGridSize" value="20" min="4" max="200">
+    </div>
+    <div class="modal-divider"></div>
+    <div class="setting-row">
+      <label>Snap Move</label>
+      <select id="setSnapMove">
+        <option value="0">Off</option>
+        <option value="0.25">0.25</option>
+        <option value="0.5">0.5</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="4">4</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label>Snap Rotate</label>
+      <select id="setSnapRotate">
+        <option value="0">Off</option>
+        <option value="5">5°</option>
+        <option value="15">15°</option>
+        <option value="30">30°</option>
+        <option value="45">45°</option>
+        <option value="90">90°</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label>Snap Scale</label>
+      <select id="setSnapScale">
+        <option value="0">Off</option>
+        <option value="0.1">0.1</option>
+        <option value="0.25">0.25</option>
+        <option value="0.5">0.5</option>
+        <option value="1">1</option>
+      </select>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="setting-row">
+      <label>Auto Save</label>
+      <input type="checkbox" id="setAutoSave" checked>
+    </div>
+    <div class="setting-row">
+      <label>Auto Save Interval</label>
+      <select id="setAutoSaveMs">
+        <option value="3000">3 detik</option>
+        <option value="5000">5 detik</option>
+        <option value="10000">10 detik</option>
+        <option value="30000">30 detik</option>
+      </select>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="setting-row">
+      <label>Background</label>
+      <input type="color" id="setBg" value="#1d1d23">
+    </div>
+    <div class="setting-row">
+      <label>Camera FOV</label>
+      <input type="number" id="setFov" value="50" min="20" max="120">
+    </div>
+    <div class="setting-row">
+      <label>Gizmo Size (px)</label>
+      <input type="number" id="setGizmoPx" value="100" min="60" max="200">
+    </div>
+    <div class="modal-actions">
+      <button id="resetSettingsBtn">Reset Settings</button>
+      <button id="resetCameraBtn">Reset Camera</button>
+    </div>
+  </div>
+</div>
+
+<!-- MCP modal -->
+<div class="modal-backdrop" id="mcpModal">
+  <div class="modal-card">
+    <div class="modal-title">
+      <strong>Setup MCP — Sambungkan ke Claude</strong>
+      <button class="modal-close" id="closeMcpModal">✕</button>
     </div>
     <ol style="padding-left:18px; color:#c9c9d1; display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
       <li>Salin URL MCP di bawah ini — URL sudah membawa token akun kamu.</li>
@@ -1049,12 +1153,10 @@ ${GEOMETRY_SCRIPT}
 // Info Update Server
 // ============================================================
 let knownDeployKey = null;
-let serverInfoData = null;
 async function checkServerVersion(initial) {
   try {
     const res = await fetch('/version', { cache: 'no-store' });
     const info = await res.json();
-    serverInfoData = info;
     document.getElementById('serverVer').textContent = 'v' + info.version;
     const key = (info.deployment || '') + '|' + (info.commit || '') + '|' + info.version + '|' + info.updatedAt;
     if (initial) { knownDeployKey = key; return; }
@@ -1069,11 +1171,49 @@ async function checkServerVersion(initial) {
       banner.classList.add('show');
       toast('Update server tersedia: v' + info.version);
     }
-  } catch (e) { /* diam saja kalau gagal */ }
+  } catch {}
 }
 
 // ============================================================
-// Editor core
+// Settings system
+// ============================================================
+const DEFAULT_SETTINGS = {
+  showGrid: true,
+  gridSize: 20,
+  snapMove: 0,
+  snapRotate: 0,
+  snapScale: 0,
+  autoSave: true,
+  autoSaveMs: 5000,
+  bgColor: '#1d1d23',
+  fov: 50,
+  gizmoPx: 100,
+};
+let settings = { ...DEFAULT_SETTINGS };
+try {
+  const saved = JSON.parse(localStorage.getItem('roblend_settings') || 'null');
+  if (saved && typeof saved === 'object') settings = { ...DEFAULT_SETTINGS, ...saved };
+} catch {}
+
+function saveSettings() {
+  try { localStorage.setItem('roblend_settings', JSON.stringify(settings)); } catch {}
+}
+
+function syncSettingsUI() {
+  document.getElementById('setShowGrid').checked = !!settings.showGrid;
+  document.getElementById('setGridSize').value = settings.gridSize;
+  document.getElementById('setSnapMove').value = String(settings.snapMove);
+  document.getElementById('setSnapRotate').value = String(settings.snapRotate);
+  document.getElementById('setSnapScale').value = String(settings.snapScale);
+  document.getElementById('setAutoSave').checked = !!settings.autoSave;
+  document.getElementById('setAutoSaveMs').value = String(settings.autoSaveMs);
+  document.getElementById('setBg').value = settings.bgColor || '#1d1d23';
+  document.getElementById('setFov').value = settings.fov;
+  document.getElementById('setGizmoPx').value = settings.gizmoPx;
+}
+
+// ============================================================
+// Toast & sync
 // ============================================================
 let toastTimer = null;
 function toast(msg) {
@@ -1091,19 +1231,38 @@ function setSync(state) {
   else { dot.classList.remove('busy'); dot.style.background = '#39d97a'; label.textContent = 'tersinkron'; }
 }
 
+// ============================================================
+// Three.js setup
+// ============================================================
 const canvas = document.getElementById('canvas3d');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x1d1d23);
-const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+scene.background = new THREE.Color(settings.bgColor || '#1d1d23');
+const camera = new THREE.PerspectiveCamera(settings.fov || 50, 1, 0.1, 2000);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 scene.add(new THREE.AmbientLight(0xffffff, 0.6));
 const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
 dirLight.position.set(5, 10, 7);
 scene.add(dirLight);
-scene.add(new THREE.GridHelper(20, 20, 0x444455, 0x2a2a33));
 
-// Gizmo
+let gridHelper = null;
+function rebuildGrid() {
+  if (gridHelper) {
+    scene.remove(gridHelper);
+    gridHelper.geometry.dispose();
+    gridHelper.material.dispose();
+    gridHelper = null;
+  }
+  if (settings.showGrid && settings.gridSize > 0) {
+    const size = Math.max(4, Math.min(200, Number(settings.gridSize) || 20));
+    gridHelper = new THREE.GridHelper(size, size, 0x444455, 0x2a2a33);
+    scene.add(gridHelper);
+  }
+}
+
+// ============================================================
+// Gizmo (dengan hitbox gede)
+// ============================================================
 const gizmo = new THREE.Group();
 gizmo.visible = false;
 scene.add(gizmo);
@@ -1115,6 +1274,8 @@ gizmo.add(translateGroup, rotateGroup, scaleGroup);
 function gizmoMaterial(color) {
   return new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
 }
+const invisibleMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
+
 function setGizmoMesh(mesh, type, axis) {
   mesh.userData.gizmo = { type: type, axis: axis };
   mesh.renderOrder = 999;
@@ -1125,38 +1286,78 @@ function orientAxis(mesh, axis) {
   else if (axis === 'z') mesh.rotation.x = Math.PI / 2;
 }
 const AXIS_COLORS = { x: 0xff5566, y: 0x55dd77, z: 0x5599ff };
+
 ['x','y','z'].forEach(function(axis) {
   const color = AXIS_COLORS[axis];
   const dir = new THREE.Vector3(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0);
-  const tShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.85, 8), gizmoMaterial(color));
+
+  // ---- Translate: shaft + tip + hitboxes
+  const tShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), gizmoMaterial(color));
   orientAxis(tShaft, axis);
   tShaft.position.copy(dir.clone().multiplyScalar(0.45));
   setGizmoMesh(tShaft, 'translate', axis);
   translateGroup.add(tShaft);
-  const tTip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 10), gizmoMaterial(color));
+
+  const tTip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 10), gizmoMaterial(color));
   orientAxis(tTip, axis);
   tTip.position.copy(dir.clone().multiplyScalar(0.95));
   setGizmoMesh(tTip, 'translate', axis);
   translateGroup.add(tTip);
-  const sShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 8), gizmoMaterial(color));
+
+  // Hitbox 1: tip (bulat gede)
+  const tHitTip = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), invisibleMat);
+  tHitTip.position.copy(dir.clone().multiplyScalar(0.95));
+  setGizmoMesh(tHitTip, 'translate', axis);
+  translateGroup.add(tHitTip);
+
+  // Hitbox 2: shaft (kapsul/cylinder gede)
+  const tHitShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.85, 8), invisibleMat);
+  orientAxis(tHitShaft, axis);
+  tHitShaft.position.copy(dir.clone().multiplyScalar(0.45));
+  setGizmoMesh(tHitShaft, 'translate', axis);
+  translateGroup.add(tHitShaft);
+
+  // ---- Scale: shaft + box + hitboxes
+  const sShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.8, 8), gizmoMaterial(color));
   orientAxis(sShaft, axis);
   sShaft.position.copy(dir.clone().multiplyScalar(0.42));
   setGizmoMesh(sShaft, 'scale', axis);
   scaleGroup.add(sShaft);
-  const sBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), gizmoMaterial(color));
+
+  const sBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), gizmoMaterial(color));
   sBox.position.copy(dir.clone().multiplyScalar(0.92));
   setGizmoMesh(sBox, 'scale', axis);
   scaleGroup.add(sBox);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 8, 48), gizmoMaterial(color));
+
+  const sHit = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), invisibleMat);
+  sHit.position.copy(dir.clone().multiplyScalar(0.92));
+  setGizmoMesh(sHit, 'scale', axis);
+  scaleGroup.add(sHit);
+
+  // ---- Rotate: ring + hitbox (torus gede)
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 8, 48), gizmoMaterial(color));
   if (axis === 'x') ring.rotation.y = Math.PI / 2;
   else if (axis === 'y') ring.rotation.x = Math.PI / 2;
   setGizmoMesh(ring, 'rotate', axis);
   rotateGroup.add(ring);
+
+  const ringHit = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.2, 8, 48), invisibleMat);
+  if (axis === 'x') ringHit.rotation.y = Math.PI / 2;
+  else if (axis === 'y') ringHit.rotation.x = Math.PI / 2;
+  setGizmoMesh(ringHit, 'rotate', axis);
+  rotateGroup.add(ringHit);
 });
-const centerScale = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), gizmoMaterial(0xffffff));
+
+const centerScale = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), gizmoMaterial(0xffffff));
 setGizmoMesh(centerScale, 'scale', 'uniform');
 scaleGroup.add(centerScale);
+const centerScaleHit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), invisibleMat);
+setGizmoMesh(centerScaleHit, 'scale', 'uniform');
+scaleGroup.add(centerScaleHit);
 
+// ============================================================
+// Token & scene URL
+// ============================================================
 function readToken() {
   try {
     const session = JSON.parse(localStorage.getItem('roblend_session') || 'null');
@@ -1172,12 +1373,60 @@ function readToken() {
 const SCENE_TOKEN = readToken();
 function sceneUrl() { return '/scene.json?token=' + encodeURIComponent(SCENE_TOKEN); }
 
+// ============================================================
+// State
+// ============================================================
 let objects = [];
 let selected = null;
 let dirty = false;
 let lastRemoteUpdatedAt = null;
 function markDirty() { dirty = true; setSync('dirty'); }
 
+// Undo/redo system
+const undoStack = [];
+const redoStack = [];
+const MAX_UNDO = 50;
+function getCurrentState() {
+  return {
+    name: (document.getElementById('sceneName').value || 'Scene').trim() || 'Scene',
+    parts: objects.map(partFromMesh),
+  };
+}
+function restoreState(state) {
+  if (!state) return;
+  document.getElementById('sceneName').value = state.name || 'Scene';
+  rebuildFromParts(state.parts || []);
+  dirty = true;
+  setSync('dirty');
+}
+function pushUndoState(state) {
+  if (!state) state = getCurrentState();
+  undoStack.push(state);
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+  redoStack.length = 0;
+}
+function undo() {
+  if (!undoStack.length) { toast('Tidak ada yang bisa di-undo'); return; }
+  redoStack.push(getCurrentState());
+  const prev = undoStack.pop();
+  restoreState(prev);
+  toast('Undo');
+}
+function redo() {
+  if (!redoStack.length) { toast('Tidak ada yang bisa di-redo'); return; }
+  undoStack.push(getCurrentState());
+  const next = redoStack.pop();
+  restoreState(next);
+  toast('Redo');
+}
+function refreshUndoButtons() {
+  document.getElementById('undoBtn').disabled = !undoStack.length;
+  document.getElementById('redoBtn').disabled = !redoStack.length;
+}
+
+// ============================================================
+// Object helpers
+// ============================================================
 function applyMaterialPreset(mesh, preset) {
   mesh.userData.materialPreset = preset;
   const mat = mesh.material;
@@ -1203,16 +1452,17 @@ function createMesh(p) {
   return mesh;
 }
 function partFromMesh(mesh) {
+  const c = mesh.material.color;
   return {
     id: mesh.userData.id,
     name: mesh.name,
     shape: mesh.userData.shape,
-    size: mesh.userData.size,
+    size: mesh.userData.size.slice(),
     position: [mesh.position.x, mesh.position.y, mesh.position.z],
     rotationX: mesh.rotation.x,
     rotationY: mesh.rotation.y,
     rotationZ: mesh.rotation.z,
-    color: ['r','g','b'].map((k,i)=>Math.round(mesh.material.color.toArray()[i]*255)),
+    color: [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)],
     materialPreset: mesh.userData.materialPreset || 'SmoothPlastic',
   };
 }
@@ -1221,7 +1471,6 @@ function setObjectSize(obj, newSize) {
   obj.geometry.dispose();
   obj.geometry = makeGeometry(obj.userData.shape, obj.userData.size);
 }
-
 function rebuildFromParts(parts) {
   objects.forEach((m) => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); });
   objects = [];
@@ -1231,45 +1480,65 @@ function rebuildFromParts(parts) {
   document.getElementById('emptyHint').style.display = objects.length ? 'none' : 'block';
 }
 
+// ============================================================
+// Camera
+// ============================================================
 let camAngleX = 0.6, camAngleY = 0.5, camDist = 12;
+const cameraTarget = new THREE.Vector3(0, 0.5, 0);
 function updateCamera() {
-  camera.position.x = camDist * Math.sin(camAngleX) * Math.cos(camAngleY);
-  camera.position.y = camDist * Math.sin(camAngleY) + 2;
-  camera.position.z = camDist * Math.cos(camAngleX) * Math.cos(camAngleY);
-  camera.lookAt(0, 0.5, 0);
+  camera.position.x = cameraTarget.x + camDist * Math.sin(camAngleX) * Math.cos(camAngleY);
+  camera.position.y = cameraTarget.y + camDist * Math.sin(camAngleY) + 2;
+  camera.position.z = cameraTarget.z + camDist * Math.cos(camAngleX) * Math.cos(camAngleY);
+  camera.lookAt(cameraTarget);
+}
+function resetCamera() {
+  cameraTarget.set(0, 0.5, 0);
+  camAngleX = 0.6; camAngleY = 0.5; camDist = 12;
+  updateCamera();
+}
+function focusSelected() {
+  if (!selected) { toast('Pilih objek dulu'); return; }
+  cameraTarget.copy(selected.position);
+  const sz = Math.max(1, ...(selected.userData.size || [1,1,1]));
+  camDist = Math.max(3, sz * 3.5 + 2);
+  camAngleX = 0.6; camAngleY = 0.5;
+  updateCamera();
 }
 updateCamera();
 
+// ============================================================
+// Raycasting & Gizmo drag math
+// ============================================================
 const raycaster = new THREE.Raycaster();
 const pointerNdc = new THREE.Vector2();
+let canvasRect = { width: 1, height: 1, top: 0, left: 0 };
+function refreshCanvasRect() {
+  const r = canvas.getBoundingClientRect();
+  canvasRect = { width: r.width || 1, height: r.height || 1, top: r.top, left: r.left };
+}
 function activeTool() { const b = document.querySelector('.tool-btn.active'); return b ? b.dataset.tool : 'select'; }
-function getRayFromEvent(e) {
-  const rect = canvas.getBoundingClientRect();
-  pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+function setupRay(e) {
+  pointerNdc.x = ((e.clientX - canvasRect.left) / canvasRect.width) * 2 - 1;
+  pointerNdc.y = -((e.clientY - canvasRect.top) / canvasRect.height) * 2 + 1;
   raycaster.setFromCamera(pointerNdc, camera);
   return raycaster.ray;
 }
 function raycastAt(e) {
-  const rect = canvas.getBoundingClientRect();
-  pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointerNdc, camera);
+  setupRay(e);
   const hits = raycaster.intersectObjects(objects, false);
   return hits.length ? hits[0].object : null;
 }
 function raycastGizmoAt(e, group) {
-  const rect = canvas.getBoundingClientRect();
-  pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointerNdc, camera);
+  setupRay(e);
   const hits = raycaster.intersectObjects(group.children, true);
   if (!hits.length) return null;
   let obj = hits[0].object;
   while (obj && !obj.userData.gizmo) obj = obj.parent;
   return obj ? obj.userData.gizmo : null;
 }
-function closestTOnAxis(ray, point, dir) {
+function closestParamOnAxis(ray, point, dir) {
+  // Parameter s pada garis point + s*dir yang paling dekat dengan ray.
   const O = ray.origin, D = ray.direction;
   const w = new THREE.Vector3().subVectors(O, point);
   const b = D.dot(dir);
@@ -1289,51 +1558,75 @@ function angleOnPlane(p, c, axis) {
   if (axis === 'x') return Math.atan2(p.z - c.z, p.y - c.y);
   return Math.atan2(p.y - c.y, p.x - c.x);
 }
+function snapDelta(v, snap) {
+  if (!snap || snap <= 0) return v;
+  return Math.round(v / snap) * snap;
+}
+
+// ============================================================
+// Gizmo visibility
+// ============================================================
 function updateGizmo() {
   const tool = activeTool();
-  if (!selected || !(tool === 'move' || tool === 'rotate' || tool === 'scale')) { gizmo.visible = false; return; }
+  if (!selected || !(tool === 'move' || tool === 'rotate' || tool === 'scale')) {
+    gizmo.visible = false;
+    return;
+  }
   gizmo.visible = true;
   gizmo.position.copy(selected.position);
   const dist = camera.position.distanceTo(selected.position);
-  const s = Math.max(0.35, Math.min(3, dist * 0.07));
-  gizmo.scale.setScalar(s);
+  const fovRad = camera.fov * Math.PI / 180;
+  const worldPerPixel = (2 * Math.tan(fovRad / 2) * dist) / Math.max(1, canvasRect.height);
+  const s = worldPerPixel * (settings.gizmoPx || 100);
+  gizmo.scale.setScalar(Math.max(0.1, Math.min(30, s)));
   translateGroup.visible = tool === 'move';
   rotateGroup.visible = tool === 'rotate';
   scaleGroup.visible = tool === 'scale';
 }
 
+// ============================================================
+// Gizmo drag state
+// ============================================================
 let gizmoDrag = null;
+let gizmoDragBefore = null;
+
 function startGizmoDrag(g, e) {
   if (!selected) return;
-  const ray = getRayFromEvent(e);
+  const ray = setupRay(e);
   const axisVec = new THREE.Vector3(g.axis === 'x' ? 1 : 0, g.axis === 'y' ? 1 : 0, g.axis === 'z' ? 1 : 0);
   const startRot = { x: selected.rotation.x, y: selected.rotation.y, z: selected.rotation.z };
   const startSize = selected.userData.size.slice();
   const startPos = selected.position.clone();
   let startT = 0, startAngle = 0;
-  if (g.type !== 'rotate' && g.axis !== 'uniform') startT = closestTOnAxis(ray, startPos, axisVec);
+  if (g.type !== 'rotate' && g.axis !== 'uniform') startT = closestParamOnAxis(ray, startPos, axisVec);
   if (g.type === 'rotate') {
     const p = intersectPlane(ray, startPos, axisVec);
     startAngle = p ? angleOnPlane(p, startPos, g.axis) : 0;
   }
+  gizmoDragBefore = getCurrentState();
   gizmoDrag = { handle: g, axisVec, startPos, startRot, startSize, startT, startAngle, startClientY: e.clientY };
 }
 function moveGizmoDrag(e) {
   const d = gizmoDrag;
   if (!d || !selected) return;
-  const ray = getRayFromEvent(e);
+  const ray = setupRay(e);
+
   if (d.handle.type === 'translate') {
-    const t = closestTOnAxis(ray, d.startPos, d.axisVec);
-    const delta = t - d.startT;
+    const t = closestParamOnAxis(ray, d.startPos, d.axisVec);
+    let delta = t - d.startT;
+    if (settings.snapMove > 0) delta = snapDelta(delta, settings.snapMove);
     selected.position.copy(d.startPos).addScaledVector(d.axisVec, delta);
   } else if (d.handle.type === 'scale') {
     if (d.handle.axis === 'uniform') {
       const dy = e.clientY - d.startClientY;
       const f = Math.max(0.05, 1 - dy * 0.01);
-      setObjectSize(selected, d.startSize.map((v) => Math.max(0.05, v * f)));
+      let ns = d.startSize.map((v) => Math.max(0.05, v * f));
+      if (settings.snapScale > 0) ns = ns.map((v) => Math.max(0.05, snapDelta(v, settings.snapScale)));
+      setObjectSize(selected, ns);
     } else {
-      const t = closestTOnAxis(ray, d.startPos, d.axisVec);
-      const delta = t - d.startT;
+      const t = closestParamOnAxis(ray, d.startPos, d.axisVec);
+      let delta = t - d.startT;
+      if (settings.snapScale > 0) delta = snapDelta(delta, settings.snapScale);
       const idx = d.handle.axis === 'x' ? 0 : d.handle.axis === 'y' ? 1 : 2;
       const ns = d.startSize.slice();
       ns[idx] = Math.max(0.05, ns[idx] + delta * 1.5);
@@ -1343,7 +1636,11 @@ function moveGizmoDrag(e) {
     const p = intersectPlane(ray, d.startPos, d.axisVec);
     if (p) {
       const ang = angleOnPlane(p, d.startPos, d.handle.axis);
-      const delta = ang - d.startAngle;
+      let delta = ang - d.startAngle;
+      if (settings.snapRotate > 0) {
+        const snapRad = settings.snapRotate * Math.PI / 180;
+        delta = snapDelta(delta, snapRad);
+      }
       if (d.handle.axis === 'x') selected.rotation.x = d.startRot.x + delta;
       if (d.handle.axis === 'y') selected.rotation.y = d.startRot.y + delta;
       if (d.handle.axis === 'z') selected.rotation.z = d.startRot.z + delta;
@@ -1352,35 +1649,60 @@ function moveGizmoDrag(e) {
   syncFields(selected);
   updateGizmo();
 }
-function finishGizmoDrag() { if (!gizmoDrag) return; gizmoDrag = null; markDirty(); }
+function finishGizmoDrag() {
+  if (!gizmoDrag) return;
+  gizmoDrag = null;
+  if (gizmoDragBefore) {
+    const now = getCurrentState();
+    if (JSON.stringify(now) !== JSON.stringify(gizmoDragBefore)) {
+      undoStack.push(gizmoDragBefore);
+      if (undoStack.length > MAX_UNDO) undoStack.shift();
+      redoStack.length = 0;
+      markDirty();
+    }
+    gizmoDragBefore = null;
+  }
+  refreshUndoButtons();
+}
 
+// ============================================================
+// Pointer events
+// ============================================================
 let isDragging = false, orbitAllowed = false, dragMoved = false, prevX = 0, prevY = 0, downX = 0, downY = 0;
+
 canvas.addEventListener('pointerdown', (e) => {
+  refreshCanvasRect();
   prevX = downX = e.clientX; prevY = downY = e.clientY; dragMoved = false;
   const tool = activeTool();
+
+  // Gizmo first
   if (selected && (tool === 'move' || tool === 'rotate' || tool === 'scale')) {
     const group = tool === 'move' ? translateGroup : tool === 'rotate' ? rotateGroup : scaleGroup;
     const g = raycastGizmoAt(e, group);
-    if (g) { startGizmoDrag(g, e); return; }
+    if (g) {
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+      startGizmoDrag(g, e);
+      return;
+    }
   }
+  // Fallback: kalau tool transform tapi klik object langsung
   if (tool === 'move' || tool === 'rotate' || tool === 'scale') {
     const hit = raycastAt(e);
-    if (hit) { if (selected !== hit) { selectObject(hit); renderOutliner(); } return; }
+    if (hit) {
+      if (selected !== hit) { selectObject(hit); renderOutliner(); }
+      return;
+    }
   }
   isDragging = true; orbitAllowed = true;
 });
-window.addEventListener('pointerup', (e) => {
-  if (gizmoDrag) { finishGizmoDrag(); return; }
-  if (!isDragging) return;
-  isDragging = false;
-  if (!dragMoved && orbitAllowed) {
-    const hit = raycastAt(e);
-    if (hit) { selectObject(hit); renderOutliner(); }
+
+window.addEventListener('pointermove', (e) => {
+  if (gizmoDrag) {
+    e.preventDefault();
+    moveGizmoDrag(e);
+    return;
   }
-  orbitAllowed = false;
-});
-canvas.addEventListener('pointermove', (e) => {
-  if (gizmoDrag) { moveGizmoDrag(e); return; }
   if (!isDragging) return;
   const dx = e.clientX - prevX, dy = e.clientY - prevY;
   if (Math.abs(e.clientX - downX) > 3 || Math.abs(e.clientY - downY) > 3) dragMoved = true;
@@ -1391,8 +1713,32 @@ canvas.addEventListener('pointermove', (e) => {
     updateCamera();
   }
 });
-canvas.addEventListener('wheel', (e) => { e.preventDefault(); camDist = Math.max(3, Math.min(30, camDist + e.deltaY * 0.01)); updateCamera(); }, { passive: false });
 
+window.addEventListener('pointerup', (e) => {
+  if (gizmoDrag) { finishGizmoDrag(); return; }
+  if (!isDragging) return;
+  isDragging = false;
+  if (!dragMoved && orbitAllowed) {
+    const hit = raycastAt(e);
+    if (hit) { selectObject(hit); renderOutliner(); }
+  }
+  orbitAllowed = false;
+});
+
+window.addEventListener('pointercancel', () => {
+  if (gizmoDrag) finishGizmoDrag();
+  isDragging = false; orbitAllowed = false;
+});
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  camDist = Math.max(3, Math.min(60, camDist + e.deltaY * 0.01));
+  updateCamera();
+}, { passive: false });
+
+// ============================================================
+// Fields & selection
+// ============================================================
 function syncFields(obj) {
   document.getElementById('posX').value = obj.position.x.toFixed(2);
   document.getElementById('posY').value = obj.position.y.toFixed(2);
@@ -1430,14 +1776,20 @@ function renderOutliner() {
     list.appendChild(btn);
   });
 }
+
+// ============================================================
+// Delete / add / toolbar
+// ============================================================
 function deleteObject(obj) {
   if (!obj) return;
+  pushUndoState();
   scene.remove(obj); obj.geometry.dispose(); obj.material.dispose();
   objects = objects.filter((o) => o !== obj);
   selectObject(objects[objects.length - 1] || null);
   renderOutliner();
   document.getElementById('emptyHint').style.display = objects.length ? 'none' : 'block';
   markDirty();
+  refreshUndoButtons();
 }
 document.getElementById('deleteBtn').addEventListener('click', () => { if (selected) deleteObject(selected); });
 
@@ -1445,8 +1797,10 @@ document.getElementById('toolbar').addEventListener('click', (e) => {
   const btn = e.target.closest('.tool-btn');
   if (!btn) return;
   const tool = btn.dataset.tool;
+  if (!tool) return; // undo/redo/focus tidak punya data-tool
   const shapeMap = { cube: 'Box', sphere: 'Sphere', cylinder: 'Cylinder', cone: 'Cone', wedge: 'Wedge', torus: 'Torus', capsule: 'Capsule', pyramid: 'Pyramid', prism: 'Prism' };
   if (shapeMap[tool]) {
+    pushUndoState();
     const shape = shapeMap[tool];
     const part = { id: 'local-' + Date.now(), name: shape + '_' + (objects.length + 1), shape, size: [1, 1, 1], position: [(Math.random() - 0.5) * 3, 0.5, (Math.random() - 0.5) * 3], rotationX: 0, rotationY: 0, rotationZ: 0, color: [255, 123, 77], materialPreset: 'SmoothPlastic' };
     const mesh = createMesh(part);
@@ -1454,6 +1808,7 @@ document.getElementById('toolbar').addEventListener('click', (e) => {
     selectObject(mesh); renderOutliner();
     document.getElementById('emptyHint').style.display = 'none';
     markDirty();
+    refreshUndoButtons();
     document.querySelectorAll('.tool-btn').forEach((b) => b.classList.remove('active'));
     document.querySelector('.tool-btn[data-tool="select"]').classList.add('active');
     return;
@@ -1463,9 +1818,17 @@ document.getElementById('toolbar').addEventListener('click', (e) => {
   btn.classList.add('active');
 });
 
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('redoBtn').addEventListener('click', redo);
+document.getElementById('focusBtn').addEventListener('click', focusSelected);
+
+// ============================================================
+// Property inputs
+// ============================================================
 ['posX','posY','posZ','rotXVal','rotVal','rotZVal','sizeX','sizeY','sizeZ'].forEach((id) => {
   document.getElementById(id).addEventListener('change', (e) => {
     if (!selected) return;
+    pushUndoState();
     const v = parseFloat(e.target.value) || 0;
     if (id === 'posX') selected.position.x = v;
     if (id === 'posY') selected.position.y = v;
@@ -1480,21 +1843,27 @@ document.getElementById('toolbar').addEventListener('click', (e) => {
       setObjectSize(selected, ns);
     }
     markDirty();
+    refreshUndoButtons();
   });
 });
 document.getElementById('partName').addEventListener('change', (e) => {
   if (!selected) return;
   const nm = e.target.value.trim();
-  if (nm) selected.name = nm;
+  if (!nm) return;
+  pushUndoState();
+  selected.name = nm;
   renderOutliner();
   markDirty();
+  refreshUndoButtons();
 });
 document.getElementById('shapeSelect').addEventListener('change', (e) => {
   if (!selected) return;
+  pushUndoState();
   selected.userData.shape = e.target.value;
   selected.geometry.dispose();
   selected.geometry = makeGeometry(selected.userData.shape, selected.userData.size);
   markDirty();
+  refreshUndoButtons();
 });
 function syncColor(hex) {
   if (!selected) return;
@@ -1504,10 +1873,20 @@ function syncColor(hex) {
   renderOutliner();
   markDirty();
 }
-document.getElementById('colorHex').addEventListener('change', (e) => syncColor(e.target.value));
+document.getElementById('colorHex').addEventListener('change', (e) => { if (selected) pushUndoState(); syncColor(e.target.value); refreshUndoButtons(); });
+document.getElementById('colorSwatch').addEventListener('change', (e) => { if (selected) pushUndoState(); syncColor(e.target.value); refreshUndoButtons(); });
 document.getElementById('colorSwatch').addEventListener('input', (e) => syncColor(e.target.value));
-document.getElementById('matSelect').addEventListener('change', (e) => { if (selected) { applyMaterialPreset(selected, e.target.value); markDirty(); } });
+document.getElementById('matSelect').addEventListener('change', (e) => {
+  if (!selected) return;
+  pushUndoState();
+  applyMaterialPreset(selected, e.target.value);
+  markDirty();
+  refreshUndoButtons();
+});
 
+// ============================================================
+// Export .rbxmx — DOWNLOAD file
+// ============================================================
 const SHAPE_ENUM = { Sphere: 0, Box: 1, Cylinder: 2, Cone: 2, Wedge: 1, Torus: 2, Capsule: 2, Pyramid: 1, Prism: 2 };
 function xmlEscape(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function rotationMatrixXYZ(rx, ry, rz) {
@@ -1555,13 +1934,26 @@ function buildRbxmx(parts) {
     ' </Item>\\n' +
     '</roblox>\\n';
 }
-document.getElementById('exportBtn').addEventListener('click', async () => {
+document.getElementById('exportBtn').addEventListener('click', () => {
   if (!objects.length) { toast('Scene kosong.'); return; }
   const xml = buildRbxmx(objects.map(partFromMesh));
-  try { await navigator.clipboard.writeText(xml); toast('XML .rbxmx disalin ke clipboard.'); }
-  catch { toast('Gagal menyalin ke clipboard.'); }
+  const name = (document.getElementById('sceneName').value || 'scene')
+    .trim().replace(/[^a-zA-Z0-9_-]+/g, '_') || 'scene';
+  const blob = new Blob([xml], { type: 'application/xml' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name + '.rbxmx';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('File di-download: ' + a.download);
 });
 
+// ============================================================
+// Cloud save / load + Auto-save system
+// ============================================================
 async function saveToCloud(opts) {
   opts = opts || {};
   setSync('busy');
@@ -1600,30 +1992,144 @@ async function loadFromCloud(opts) {
 }
 document.getElementById('refreshBtn').addEventListener('click', () => loadFromCloud({ force: true }));
 
+let autoSaveTimer = null;
+function setupAutoSave() {
+  if (autoSaveTimer) { clearInterval(autoSaveTimer); autoSaveTimer = null; }
+  if (!settings.autoSave) return;
+  const ms = Math.max(1000, Number(settings.autoSaveMs) || 5000);
+  autoSaveTimer = setInterval(() => {
+    if (dirty) saveToCloud({ silent: true });
+  }, ms);
+}
+
+// ============================================================
+// Apply settings
+// ============================================================
+function applySettings() {
+  rebuildGrid();
+  try { scene.background = new THREE.Color(settings.bgColor || '#1d1d23'); } catch {}
+  const fov = Math.max(20, Math.min(120, Number(settings.fov) || 50));
+  if (camera.fov !== fov) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+  setupAutoSave();
+}
+
+// Bind settings inputs
+function bindSettings() {
+  const on = (id, key, parse) => {
+    const el = document.getElementById(id);
+    el.addEventListener('change', () => {
+      let v;
+      if (el.type === 'checkbox') v = el.checked;
+      else v = parse ? parse(el.value) : el.value;
+      settings[key] = v;
+      saveSettings();
+      applySettings();
+    });
+  };
+  on('setShowGrid', 'showGrid');
+  on('setGridSize', 'gridSize', (v) => Math.max(4, Math.min(200, Number(v) || 20)));
+  on('setSnapMove', 'snapMove', (v) => Number(v) || 0);
+  on('setSnapRotate', 'snapRotate', (v) => Number(v) || 0);
+  on('setSnapScale', 'snapScale', (v) => Number(v) || 0);
+  on('setAutoSave', 'autoSave');
+  on('setAutoSaveMs', 'autoSaveMs', (v) => Number(v) || 5000);
+  on('setBg', 'bgColor');
+  on('setFov', 'fov', (v) => Math.max(20, Math.min(120, Number(v) || 50)));
+  on('setGizmoPx', 'gizmoPx', (v) => Math.max(60, Math.min(200, Number(v) || 100)));
+}
+bindSettings();
+
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  syncSettingsUI();
+  document.getElementById('settingsModal').classList.add('show');
+});
+document.getElementById('closeSettingsModal').addEventListener('click', () => {
+  document.getElementById('settingsModal').classList.remove('show');
+});
+document.getElementById('settingsModal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('settingsModal')) {
+    document.getElementById('settingsModal').classList.remove('show');
+  }
+});
+document.getElementById('resetSettingsBtn').addEventListener('click', () => {
+  settings = { ...DEFAULT_SETTINGS };
+  saveSettings();
+  syncSettingsUI();
+  applySettings();
+  toast('Settings di-reset ke default');
+});
+document.getElementById('resetCameraBtn').addEventListener('click', () => {
+  resetCamera();
+  toast('Camera di-reset');
+});
+
+// ============================================================
+// MCP modal
+// ============================================================
 const mcpUrl = location.origin + '/mcp/' + SCENE_TOKEN;
-const mcpModal = document.getElementById('mcpModal');
 document.getElementById('mcpBtn').addEventListener('click', () => {
   document.getElementById('mcpUrlInput').value = mcpUrl;
-  mcpModal.style.display = 'flex';
+  document.getElementById('mcpModal').classList.add('show');
 });
-document.getElementById('closeMcpModal').addEventListener('click', () => { mcpModal.style.display = 'none'; });
-mcpModal.addEventListener('click', (e) => { if (e.target === mcpModal) mcpModal.style.display = 'none'; });
+document.getElementById('closeMcpModal').addEventListener('click', () => {
+  document.getElementById('mcpModal').classList.remove('show');
+});
+document.getElementById('mcpModal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('mcpModal')) {
+    document.getElementById('mcpModal').classList.remove('show');
+  }
+});
 document.getElementById('copyMcpUrlBtn').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(mcpUrl); toast('URL MCP disalin: ' + mcpUrl); }
   catch { toast('URL MCP: ' + mcpUrl); }
 });
 
+// ============================================================
+// Keyboard shortcuts
+// ============================================================
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if ((e.key === 'z' && e.shiftKey) || e.key === 'y') { e.preventDefault(); redo(); }
+  } else if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (selected) { e.preventDefault(); deleteObject(selected); }
+  } else if (e.key === 'f' || e.key === 'F') {
+    focusSelected();
+  } else if (e.key === 'r' || e.key === 'R') {
+    resetCamera();
+  } else if (e.key === '1') {
+    document.querySelector('.tool-btn[data-tool="select"]').click();
+  } else if (e.key === '2') {
+    document.querySelector('.tool-btn[data-tool="move"]').click();
+  } else if (e.key === '3') {
+    document.querySelector('.tool-btn[data-tool="rotate"]').click();
+  } else if (e.key === '4') {
+    document.querySelector('.tool-btn[data-tool="scale"]').click();
+  }
+});
+
+// ============================================================
+// Init
+// ============================================================
+refreshCanvasRect();
+applySettings();
+syncSettingsUI();
 checkServerVersion(true);
 setInterval(() => checkServerVersion(false), 15000);
-
 loadFromCloud({ silent: true });
 setInterval(() => { if (!dirty) loadFromCloud({ silent: true }); }, 4000);
+refreshUndoButtons();
 
 function resize() {
-  const rect = canvas.getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
-  renderer.setSize(rect.width, rect.height, false);
-  camera.aspect = rect.width / rect.height;
+  refreshCanvasRect();
+  if (!canvasRect.width || !canvasRect.height) return;
+  renderer.setSize(canvasRect.width, canvasRect.height, false);
+  camera.aspect = canvasRect.width / canvasRect.height;
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
